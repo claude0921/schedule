@@ -179,7 +179,11 @@ h1 { margin: 0; font-size: 22px; letter-spacing: .04em; }
 .it.done .st { opacity: .5; }
 /* 置頂工作: one item per line */
 #starChips { flex-direction: column; align-items: flex-start; gap: 4px; }
-#starChips .chip-s { white-space: normal; overflow: visible; border-radius: 12px; }
+#starChips .chip-s { white-space: normal; overflow: visible; border-radius: 12px; padding: 2px 8px; gap: 4px; }   /* same margin on all four sides, close to the text */
+#starChips .chip-s .cks, #starChips .chip-s .cst { line-height: 17px; font-size: 15px; }   /* the box / star no longer make the line taller than the text, so top and bottom gaps match */
+#starChips .chip-s .cgo { line-height: 17px; }
+#starChips .chip-s .cst { margin-right: -4px; height: 17px; padding: 0; border: 0; }
+#starChips .chip-s:hover .cst { margin-right: 0; }
 .hint { color: var(--ink2); font-size: 13px; padding-top: 3px; }
 
 /* board */
@@ -1803,7 +1807,21 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
     if (!items.length && !legacyNote) { delete cellsMap[id]; p = backend.del('cells', id); }
     else { var data = { date: iso(col.dn), row: k, items: items.map(function (x) { var o = { t: x.t, s: x.s ? 1 : 0, d: x.d ? 1 : 0 }; if (x.n) o.n = x.n; if (x.l) o.l = x.l; if (x.fm) o.fm = x.fm; if (x.r) o.r = x.r; if (x.e) o.e = 1; if (x.x) o.x = 1; return o; }) }; cellsMap[id] = data; p = backend.put('cells', id, data); }
     p.catch(failToast);
+    growK = k;                                                       // after the repaint, a hand-set row that is now too short grows so the new item shows at once
     if (typeof renderHidden === 'function' && cols.length) renderHidden();
+  }
+  var growK = null;
+  function growRow() {                                               // desktop rows with a fixed height: make the row as tall as its fullest cell needs (never shorter)
+    var k = growK; growK = null; if (k == null || MOB) return;
+    var need = 0, tr = null;
+    Array.prototype.forEach.call($('tbl').querySelectorAll('td.c'), function (td) {
+      if (td.dataset.k !== k || !td.classList.contains('fixh')) return;
+      var it = td.querySelector(':scope > .items'); if (!it) return;
+      tr = td.parentNode; need = Math.max(need, it.scrollHeight + 6 + 2);
+    });
+    if (!tr) return;
+    var cur = parseInt(tr.style.height, 10) || 0;
+    if (need > cur) { setRowH(tr, need); if (rhUser[k]) { rhUser[k] = need; saveSizes(); } }
   }
   function saveNote(s, text) {
     var name, id, cur;
@@ -2735,7 +2753,7 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
     var hs = others.map(function (tr) { return Math.max(26, Math.ceil(tr.getBoundingClientRect().height / UZ)); });
     others.forEach(function (tr, n) { raw(tr, 0); raw(tr, hs[n]); });
   }
-  function scheduleClip() { cancelAnimationFrame(clipRaf); clipRaf = requestAnimationFrame(function () { fitSheet(); mobFitRows(); markClipped(); if (bubTd && document.body.contains(bubTd)) bubbleOn(bubTd); }); }   // a repaint of the hovered cell makes a new items box: set the bubble on it again
+  function scheduleClip() { cancelAnimationFrame(clipRaf); clipRaf = requestAnimationFrame(function () { fitSheet(); mobFitRows(); growRow(); markClipped(); if (bubTd && document.body.contains(bubTd)) bubbleOn(bubTd); }); }   // a repaint of the hovered cell makes a new items box: set the bubble on it again
   var clipMo = new MutationObserver(scheduleClip); clipMo.observe($('tbl'), { childList: true, subtree: true }); clipMo.observe($('starChips'), { childList: true, subtree: true }); clipMo.observe($('watchBox'), { childList: true, subtree: true });
   window.addEventListener('resize', scheduleClip); window.addEventListener('load', scheduleClip); scheduleClip();
   function setRowH(tr, px) {
