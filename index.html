@@ -348,7 +348,8 @@ td.a.fixh .lbrow { max-height: calc(var(--rh) - 6px); overflow: hidden; }   /* t
 .padsum tr { cursor: pointer; }
 .padsum tr:hover td { background: var(--card); }
 .padsum td.sn { font-weight: 700; }
-.padsum td.sd { white-space: nowrap; width: 1%; }   /* 重要會議 notepad: the meetings and their dates, filled in by the program (not part of the saved text) */
+.padsum td.sd { white-space: nowrap; width: 1%; }
+.padsum td.stm { white-space: nowrap; width: 1%; }   /* 重要會議 notepad: the meetings and their dates, filled in by the program (not part of the saved text) */
 .padarea { flex: 1; min-height: 0; border: 0; outline: 0; resize: none; padding: 10px 20px; font-size: 15px; line-height: 28px; color: var(--ink); background-color: var(--card);
   background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, var(--line) 27px, var(--line) 28px); background-attachment: local; background-origin: content-box; }
 .padfoot { display: flex; justify-content: space-between; gap: 8px; padding: 6px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink2); }
@@ -2403,10 +2404,9 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
       var ms = mgrList().filter(function (m) { return m.name && m.start && isoToDn(m.end || m.start) >= todayDn; }).sort(function (a, b) { return isoToDn(a.start) - isoToDn(b.start); });
       var WD = '日一二三四五六', wdOf = function (dn) { var o = fromDn(dn); return ' (' + WD.charAt(new Date(o.y, o.m - 1, o.d).getDay()) + ')'; };
       var tb = h('table'); ms.forEach(function (m) {
-        var d0 = isoToDn(m.start), d1 = isoToDn(m.end || m.start), tr = h('tr'), txt;
-        if (d1 > d0) txt = slash(d0) + wdOf(d0) + (m.ts ? ' ' + m.ts : '') + ' ～ ' + slash(d1) + wdOf(d1) + (m.ts ? ' ' + m.te : '');     // spans several days: both dates
-        else txt = slash(d0) + wdOf(d0) + ' ' + (m.ts ? m.ts + '～' + m.te : '全天');
-        tr.dataset.id = m.id; tr.title = '點一下編輯這場會議'; tr.appendChild(h('td', 'sn', m.name)); tr.appendChild(h('td', 'sd', txt)); tb.appendChild(tr);
+        var d0 = isoToDn(m.start), d1 = isoToDn(m.end || m.start), tr = h('tr');
+        var txt = slash(d0) + wdOf(d0) + (d1 > d0 ? ' ～ ' + slash(d1) + wdOf(d1) : '');          // several days: both dates
+        tr.dataset.id = m.id; tr.title = '點一下編輯這場會議'; tr.appendChild(h('td', 'sn', m.name)); tr.appendChild(h('td', 'sd', txt)); tr.appendChild(h('td', 'stm', m.ts ? m.ts + '～' + m.te : '全天')); tb.appendChild(tr);
       });
       sm.textContent = ''; sm.appendChild(tb);
       sm.hidden = !ms.length;
