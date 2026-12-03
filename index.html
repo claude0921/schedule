@@ -342,6 +342,11 @@ td.a.fixh .lbrow { max-height: calc(var(--rh) - 6px); overflow: hidden; }   /* t
   #padCard[data-tab="todo"] #notePane, #padCard[data-tab="note"] #todoPane { display: none; }
   .padpane + .padpane { border-left: 0; }
 }
+.padsum { flex: none; padding: 8px 20px; border-bottom: 1px solid var(--line); background: var(--edit); font-size: 15px; line-height: 26px; color: var(--ink); }
+.padsum table { border-collapse: collapse; table-layout: auto; width: 100%; }
+.padsum td { border: 1px solid var(--line2); padding: 2px 10px; }
+.padsum td.sn { font-weight: 700; }
+.padsum td.sd { white-space: nowrap; width: 1%; }   /* 重要會議 notepad: the meetings and their dates, filled in by the program (not part of the saved text) */
 .padarea { flex: 1; min-height: 0; border: 0; outline: 0; resize: none; padding: 10px 20px; font-size: 15px; line-height: 28px; color: var(--ink); background-color: var(--card);
   background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, var(--line) 27px, var(--line) 28px); background-attachment: local; background-origin: content-box; }
 .padfoot { display: flex; justify-content: space-between; gap: 8px; padding: 6px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink2); }
@@ -860,6 +865,7 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
       </section>
       <section class="padpane" id="notePane">
         <button class="padtab" id="tabNote" type="button">📓 記事本</button>
+        <div class="padsum" id="padSum" hidden></div>
         <textarea class="padarea" id="padArea" aria-label="記事本內容" placeholder="在這裡寫下這個工作項目的紀錄、聯絡人……（輸入後會自動儲存）"></textarea>
       </section>
     </div>
@@ -2395,6 +2401,13 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
     todoLoad(k); todoHist = { u: [], r: [], last: 0 }; todoHistSync();
     if (padK && padK !== k) padSaveAll(padK);                    // switching to another row's pad: keep the one we leave
     padK = k;
+    var sm = $('padSum');                                          // 重要會議: list every meeting that has not ended, nearest first: 「名稱 115/12/07 (一)」
+    if (k === 'mgr') {
+      var ms = mgrList().filter(function (m) { return m.name && m.start && isoToDn(m.end || m.start) >= todayDn; }).sort(function (a, b) { return isoToDn(a.start) - isoToDn(b.start); });
+      var tb = h('table'); ms.forEach(function (m) { var d0 = isoToDn(m.start), o = fromDn(d0), tr = h('tr'); tr.appendChild(h('td', 'sn', m.name)); tr.appendChild(h('td', 'sd', slash(d0) + ' (' + '日一二三四五六'.charAt(new Date(o.y, o.m - 1, o.d).getDay()) + ')')); tb.appendChild(tr); });
+      sm.textContent = ''; sm.appendChild(tb);
+      sm.hidden = !ms.length;
+    } else { sm.textContent = ''; sm.hidden = true; }
     $('padTitle').textContent = '📓 ' + flat(def.label); $('pad').hidden = false; padPlace();
     $('padStatus').textContent = '輸入後會自動儲存'; padCount();
     todoRender();
