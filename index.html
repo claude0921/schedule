@@ -2401,7 +2401,13 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
     var sm = $('padSum');
     if (k === 'mgr') {
       var ms = mgrList().filter(function (m) { return m.name && m.start && isoToDn(m.end || m.start) >= todayDn; }).sort(function (a, b) { return isoToDn(a.start) - isoToDn(b.start); });
-      var tb = h('table'); ms.forEach(function (m) { var d0 = isoToDn(m.start), o = fromDn(d0), tr = h('tr'); tr.dataset.id = m.id; tr.title = '點一下編輯這場會議'; tr.appendChild(h('td', 'sn', m.name)); tr.appendChild(h('td', 'sd', slash(d0) + ' (' + '日一二三四五六'.charAt(new Date(o.y, o.m - 1, o.d).getDay()) + ')' + (m.ts ? ' ' + m.ts + '～' + m.te : ''))); tb.appendChild(tr); });
+      var WD = '日一二三四五六', wdOf = function (dn) { var o = fromDn(dn); return ' (' + WD.charAt(new Date(o.y, o.m - 1, o.d).getDay()) + ')'; };
+      var tb = h('table'); ms.forEach(function (m) {
+        var d0 = isoToDn(m.start), d1 = isoToDn(m.end || m.start), tr = h('tr'), txt;
+        if (d1 > d0) txt = slash(d0) + wdOf(d0) + (m.ts ? ' ' + m.ts : '') + ' ～ ' + slash(d1) + wdOf(d1) + (m.ts ? ' ' + m.te : '');     // spans several days: both dates
+        else txt = slash(d0) + wdOf(d0) + ' ' + (m.ts ? m.ts + '～' + m.te : '全天');
+        tr.dataset.id = m.id; tr.title = '點一下編輯這場會議'; tr.appendChild(h('td', 'sn', m.name)); tr.appendChild(h('td', 'sd', txt)); tb.appendChild(tr);
+      });
       sm.textContent = ''; sm.appendChild(tb);
       sm.hidden = !ms.length;
     } else { sm.textContent = ''; sm.hidden = true; }
