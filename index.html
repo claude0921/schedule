@@ -345,6 +345,8 @@ td.a.fixh .lbrow { max-height: calc(var(--rh) - 6px); overflow: hidden; }   /* t
 .padsum { flex: none; padding: 8px 20px; border-bottom: 1px solid var(--line); background: var(--edit); font-size: 15px; line-height: 26px; color: var(--ink); }
 .padsum table { border-collapse: collapse; table-layout: auto; width: 100%; }
 .padsum td { border: 1px solid var(--line2); padding: 2px 10px; }
+.padsum tr { cursor: pointer; }
+.padsum tr:hover td { background: var(--card); }
 .padsum td.sn { font-weight: 700; }
 .padsum td.sd { white-space: nowrap; width: 1%; }   /* 重要會議 notepad: the meetings and their dates, filled in by the program (not part of the saved text) */
 .padarea { flex: 1; min-height: 0; border: 0; outline: 0; resize: none; padding: 10px 20px; font-size: 15px; line-height: 28px; color: var(--ink); background-color: var(--card);
@@ -808,6 +810,7 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
       <div class="rrow"><label for="mgrLoc">地點</label><input type="text" id="mgrLoc" maxlength="30"></div>
       <div class="rrow"><label for="mgrS">開始日</label><span class="dwrap"><input type="date" id="mgrS"><span class="mgrwd" id="mgrSW"></span><button type="button" class="dcal" data-for="mgrS" title="月曆" aria-label="月曆"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3"/></svg></button></span><label class="one"><input type="checkbox" id="mgrOne"> 僅一天</label></div>
       <div class="rrow" id="mgrERow"><label for="mgrE">結束日</label><span class="dwrap"><input type="date" id="mgrE"><span class="mgrwd" id="mgrEW"></span><button type="button" class="dcal" data-for="mgrE" title="月曆" aria-label="月曆"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3"/></svg></button></span></div>
+      <div class="rrow"><label for="mgrT1">時間</label><input type="text" id="mgrT1" title="24 小時制，例如 09:00" inputmode="numeric" maxlength="5" placeholder="09:00" style="width:72px;text-align:center"><span>～</span><input type="text" id="mgrT2" title="24 小時制，例如 17:00" inputmode="numeric" maxlength="5" placeholder="12:00" style="width:72px;text-align:center"><label class="one"><input type="checkbox" id="mgrAll" checked> 全天</label></div>
       <div class="rrow"><label for="mgrNote">備註</label><textarea id="mgrNote" rows="3" maxlength="500" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line2);border-radius:8px;resize:vertical;background:var(--card);color:var(--ink)"></textarea></div>
       <div class="rrow"><label>倒數顯示</label><label class="one"><input type="checkbox" id="mgrCd"> 會議前每天倒數（取消勾選＝只在會議當天／會期標記）</label></div>
       <div class="rrow"><label></label><select id="mgrCdMode"><option value="n">剩</option><option value="d">從</option></select><span id="mgrCdNW"><input type="number" id="mgrCdN" min="1" max="365" step="1" placeholder="00" style="width:64px"> 天開始倒數</span><span id="mgrCdDW" style="display:none;align-items:center;gap:6px"><span class="dwrap"><input type="date" id="mgrCdD"><span class="mgrwd" id="mgrCdDWd"></span><button type="button" class="dcal" data-for="mgrCdD" title="月曆" aria-label="月曆"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3"/></svg></button></span> 開始倒數</span></div>
@@ -2394,6 +2397,16 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
     todoArr.splice(open, 0, { t: '', d: 0 }); todoRender(open);
     var b = $('todoList'); b.scrollTop = b.scrollHeight;
   });
+  function padSumFill(k) {                                                // 重要會議 notepad: the meetings that have not ended, nearest first (click a row to edit that meeting)
+    var sm = $('padSum');
+    if (k === 'mgr') {
+      var ms = mgrList().filter(function (m) { return m.name && m.start && isoToDn(m.end || m.start) >= todayDn; }).sort(function (a, b) { return isoToDn(a.start) - isoToDn(b.start); });
+      var tb = h('table'); ms.forEach(function (m) { var d0 = isoToDn(m.start), o = fromDn(d0), tr = h('tr'); tr.dataset.id = m.id; tr.title = '點一下編輯這場會議'; tr.appendChild(h('td', 'sn', m.name)); tr.appendChild(h('td', 'sd', slash(d0) + ' (' + '日一二三四五六'.charAt(new Date(o.y, o.m - 1, o.d).getDay()) + ')' + (m.ts ? ' ' + m.ts + '～' + m.te : ''))); tb.appendChild(tr); });
+      sm.textContent = ''; sm.appendChild(tb);
+      sm.hidden = !ms.length;
+    } else { sm.textContent = ''; sm.hidden = true; }
+  }
+  $('padSum').addEventListener('click', function (ev) { var tr = ev.target.closest('tr'); if (tr && tr.dataset.id) openMgr(tr.dataset.id); });
   function openPad(k) {
     if (editing) commit();
     var def = rowDef(k); if (!def) return;
@@ -2401,13 +2414,7 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
     todoLoad(k); todoHist = { u: [], r: [], last: 0 }; todoHistSync();
     if (padK && padK !== k) padSaveAll(padK);                    // switching to another row's pad: keep the one we leave
     padK = k;
-    var sm = $('padSum');                                          // 重要會議: list every meeting that has not ended, nearest first: 「名稱 115/12/07 (一)」
-    if (k === 'mgr') {
-      var ms = mgrList().filter(function (m) { return m.name && m.start && isoToDn(m.end || m.start) >= todayDn; }).sort(function (a, b) { return isoToDn(a.start) - isoToDn(b.start); });
-      var tb = h('table'); ms.forEach(function (m) { var d0 = isoToDn(m.start), o = fromDn(d0), tr = h('tr'); tr.appendChild(h('td', 'sn', m.name)); tr.appendChild(h('td', 'sd', slash(d0) + ' (' + '日一二三四五六'.charAt(new Date(o.y, o.m - 1, o.d).getDay()) + ')')); tb.appendChild(tr); });
-      sm.textContent = ''; sm.appendChild(tb);
-      sm.hidden = !ms.length;
-    } else { sm.textContent = ''; sm.hidden = true; }
+    padSumFill(k);
     $('padTitle').textContent = '📓 ' + flat(def.label); $('pad').hidden = false; padPlace();
     $('padStatus').textContent = '輸入後會自動儲存'; padCount();
     todoRender();
@@ -3214,6 +3221,7 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
     $('mgrName').value = m ? m.name : ''; $('mgrTag').value = m && m.tag ? m.tag : ''; $('mgrLoc').value = m && m.loc ? m.loc : ''; var day = !m && dn ? iso(Number(dn)) : ''; $('mgrS').value = m ? m.start : day; $('mgrE').value = m ? m.end : day;
     var usedC = mgrList().map(function (x) { return x.color || 'red'; });                  // new meeting: first colour no other meeting uses (all used: cycle)
     mgrColor = m ? (m.color || 'red') : (MC.filter(function (c) { return usedC.indexOf(c) < 0; })[0] || MC[usedC.length % MC.length]);
+    $('mgrT1').value = m && m.ts ? m.ts : ''; $('mgrT2').value = m && m.te ? m.te : ''; $('mgrAll').checked = !(m && m.ts); syncAll();
     $('mgrOne').checked = !!m && m.start === m.end; syncOne(); $('mgrNote').value = m && m.note ? m.note : ''; $('mgrCd').checked = m ? !m.nocd : true; $('mgrCdMode').value = m && m.cdf ? 'd' : 'n'; $('mgrCdN').value = m && m.cdn ? m.cdn : ''; $('mgrCdD').value = m && m.cdf ? m.cdf : ''; syncCd();
     $('mgrDel').style.display = m ? '' : 'none';
     paintMgrColors();
@@ -3272,19 +3280,34 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
   })();
   document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('.dcal'); if (!b) return; var i = $(b.dataset.for); if (i._pick) i._pick(); else try { i.showPicker(); } catch (e) { i.focus(); } });
   $('mgrS').addEventListener('input', mgrWd); $('mgrS').addEventListener('change', mgrWd); $('mgrE').addEventListener('input', mgrWd); $('mgrE').addEventListener('change', mgrWd); $('mgrCdD').addEventListener('input', mgrWd); $('mgrCdD').addEventListener('change', mgrWd);
+  function parseT(t) {                                                    // 9:30 / 0930 / 9點30 / 09:30 -> '09:30' (24 h); '' when not a time
+    t = String(t || '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/[：點时時]/g, ':').replace(/\s/g, '');
+    var m = /^(\d{1,2}):?(\d{2})?$/.exec(t); if (!m) return '';
+    var hh = +m[1], mm = m[2] ? +m[2] : 0; if (hh > 23 || mm > 59) return '';
+    return z2(hh) + ':' + z2(mm);
+  }
+  function syncAll() { var on = $('mgrAll').checked; $('mgrT1').disabled = on; $('mgrT2').disabled = on; if (on) { $('mgrT1').value = ''; $('mgrT2').value = ''; } }
+  $('mgrAll').addEventListener('change', function () { syncAll(); if (!$('mgrAll').checked) $('mgrT1').focus(); });
+  [$('mgrT1'), $('mgrT2')].forEach(function (el) { el.addEventListener('blur', function () { var v = parseT(el.value); if (v) el.value = v; }); });
   function syncOne() { var on = $('mgrOne').checked; $('mgrERow').style.display = on ? 'none' : ''; }
   $('mgrOne').addEventListener('change', syncOne);
   function syncCd() { var on = $('mgrCd').checked, d = $('mgrCdMode').value === 'd'; $('mgrCdMode').disabled = !on; $('mgrCdN').disabled = !on; $('mgrCdD').disabled = !on; $('mgrCdNW').style.display = d ? 'none' : ''; $('mgrCdDW').style.display = d ? 'inline-flex' : 'none'; mgrWd(); }
   $('mgrCdMode').addEventListener('change', syncCd);
   $('mgrCd').addEventListener('change', syncCd);
   function closeMgr() { $('mgr').hidden = true; }
-  function putMgrs(list) { meta.mgrs = { list: list }; backend.put('meta', 'mgrs', meta.mgrs).catch(failToast); closeMgr(); render(); }
+  function putMgrs(list) { meta.mgrs = { list: list }; backend.put('meta', 'mgrs', meta.mgrs).catch(failToast); closeMgr(); render(); if (padK === 'mgr' && !$('pad').hidden) padSumFill('mgr'); }
   function saveMgr() {
     var s = $('mgrS').value, e = $('mgrOne').checked ? $('mgrS').value : $('mgrE').value, n = $('mgrName').value.trim();
     if (!n) { toast('請輸入會議名稱'); return; }
     if (!s || !e) { toast('請選開始日和結束日'); return; }
     if (e < s) { toast('結束日不能早於開始日'); return; }
+    var t1 = parseT($('mgrT1').value), t2 = parseT($('mgrT2').value);
+    if (!$('mgrAll').checked) {
+      if (!t1 || !t2) { toast('請輸入開始和結束時間（24 小時制，例如 09:00），或勾選「全天」'); return; }
+      if (s === e && t2 <= t1) { toast('同一天的結束時間要晚於開始時間'); return; }
+    }
     var list = mgrList().slice(), data = { id: mgrEdit || 'm' + Date.now().toString(36), name: n, loc: $('mgrLoc').value.trim(), start: s, end: e, color: mgrColor };
+    if (!$('mgrAll').checked) { data.ts = t1; data.te = t2; }
     if (!$('mgrCd').checked) data.nocd = true;
     var tg = $('mgrTag').value.trim(); if (tg) data.tag = tg;
     if ($('mgrCd').checked) { if ($('mgrCdMode').value === 'd') { var cdf = $('mgrCdD').value; if (cdf) data.cdf = cdf; } else { var cdn = parseInt($('mgrCdN').value, 10); if (cdn > 0) data.cdn = cdn; } }
