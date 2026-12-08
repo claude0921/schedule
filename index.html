@@ -2601,7 +2601,7 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
   /* ---------- one wheel notch = exactly one row (up/down) or one date column (Shift + wheel, or a sideways wheel) ---------- */
   var wheelStep = null;                                                 // set by the scroll-step block below
   $('sheet').addEventListener('wheel', function (ev) {
-    if (ev.ctrlKey || !wheelStep) return;
+    if ((ev.ctrlKey && !ev.shiftKey) || !wheelStep) return;            // Ctrl + wheel stays the browser's zoom; Ctrl + Shift + wheel scrolls sideways like Shift + wheel
     var dx = ev.deltaX, dy = ev.deltaY;
     if (ev.deltaMode === 1) { dx *= 100; dy *= 100; } else if (ev.deltaMode === 2) { dx *= 600; dy *= 600; }
     var axis = (ev.shiftKey || Math.abs(dx) > Math.abs(dy)) ? 'x' : 'y', d = axis === 'x' ? (dx || dy) : dy;
