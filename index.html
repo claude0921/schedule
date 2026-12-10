@@ -1182,7 +1182,7 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
       bar.appendChild(pok); bar.appendChild(pno); box.appendChild(bar); return;   // inside the items box, so it shows in the bubble of a clipped cell too
     }
     var add = h('button', 'add', '＋'); add.type = 'button'; add.dataset.act = 'add'; add.title = '新增工作'; add.setAttribute('aria-label', '新增工作'); td.appendChild(add);
-    if (clip) { var ps = h('button', 'add pst', '📋'); ps.type = 'button'; ps.dataset.act = 'paste'; ps.title = '貼上剛複製的工作項目（' + clip.from + '）到這一欄的對應工作項目列'; ps.setAttribute('aria-label', ps.title); td.appendChild(ps); }
+    if (clip && !(col.wd === 0 || col.wd === 6 || HOL[col.dn])) { var ps = h('button', 'add pst', '📋'); ps.type = 'button'; ps.dataset.act = 'paste'; ps.title = '貼上剛複製的工作項目（' + clip.from + '）到這一欄的對應工作項目列'; ps.setAttribute('aria-label', ps.title); td.appendChild(ps); }   // no paste button on weekends / holidays: a Friday copy goes straight to Monday
   }
   var rowArmed = null, rowArmTimer = null;
   function paintLabel(td, def, i, n) {
