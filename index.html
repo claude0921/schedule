@@ -2837,7 +2837,7 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
     var sh = $('sheet').getBoundingClientRect();
     var by = idx < trs.length ? trs[idx].getBoundingClientRect().top : trs[trs.length - 1].getBoundingClientRect().bottom;
     by = Math.max(sh.top + 40, Math.min(sh.bottom, by));
-    rowLine.style.left = sh.left + 'px'; rowLine.style.width = sh.width + 'px'; rowLine.style.top = (by - 1) + 'px';
+    rowLine.style.left = (sh.left / UZ) + 'px'; rowLine.style.width = (sh.width / UZ) + 'px'; rowLine.style.top = ((by - 1) / UZ) + 'px';   // screen pixels -> zoomed page pixels, like the ghost
     rdrag.sy = ev.clientY > sh.bottom - 40 ? 16 : (ev.clientY < sh.top + 80 ? -16 : 0);
   }
   function rdEnd(cancelIt) {
@@ -2868,6 +2868,7 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
     if (editing) { commit(); return; }
     var tr = g.closest('tr'), def = rowDef(g.dataset.k); if (!tr || !def) return;
     ev.preventDefault();
+    rdEnd(true);                                                        // a drag whose mouse-up never arrived is cleared first, so its guide line cannot stay behind
     rdrag = { k: def.k, tr: tr, text: flat(def.label), x0: ev.clientX, y0: ev.clientY, on: false, idx: 0, sy: 0 };
     document.addEventListener('pointermove', rdMove); document.addEventListener('pointerup', rdUp);
     document.addEventListener('pointercancel', rdCancel); document.addEventListener('keydown', rdKey);
