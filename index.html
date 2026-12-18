@@ -306,6 +306,9 @@ td.a.fixh .lbrow { max-height: calc(var(--rh) - 6px); overflow: hidden; }   /* t
 .padsplit { flex: 1; min-height: 0; display: flex; }
 .padpane { flex: 1 1 50%; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .padpane + .padpane { border-left: 1px solid var(--line); }
+.padgrip { flex: none; width: 7px; margin: 0 -3px; z-index: 2; cursor: col-resize; touch-action: none; position: relative; }
+.padgrip:hover, .padgrip.on { background: rgba(46,125,50,.35); }
+.padgrip::after { content: ""; position: absolute; left: 3px; top: 0; bottom: 0; width: 1px; background: var(--line); }
 .padtab { flex: none; text-align: left; font: inherit; font-weight: 700; font-size: 14px; padding: 8px 16px; border: 0; border-bottom: 2px solid var(--line); background: var(--card); color: var(--ink2); cursor: pointer; }
 #padCard[data-tab="todo"] #tabTodo, #padCard[data-tab="note"] #tabNote { color: var(--ink); border-bottom-color: #2e7d32; }
 .todolist { flex: 1; min-height: 0; overflow: auto; padding: 6px 12px; }
@@ -341,6 +344,7 @@ td.a.fixh .lbrow { max-height: calc(var(--rh) - 6px); overflow: hidden; }   /* t
   .padsplit { flex-direction: column; }
   #padCard[data-tab="todo"] #notePane, #padCard[data-tab="note"] #todoPane { display: none; }
   .padpane + .padpane { border-left: 0; }
+  .padgrip { display: none; }
 }
 .padsum { flex: none; padding: 8px 20px; border-bottom: 1px solid var(--line); background: var(--edit); font-size: 15px; line-height: 26px; color: var(--ink); }
 .padsum table { border-collapse: collapse; table-layout: auto; width: 100%; }
@@ -748,7 +752,7 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
       </span>
       <span class="seg" id="mobSeg" role="group" aria-label="一頁幾天"><button class="btn" type="button" data-n="3">3天</button><button class="btn" type="button" data-n="7" title="一週（週一到週五）">1週</button></span>
       <button class="btn primary" type="button" id="mobAdd" title="新增工作項目" aria-label="新增工作項目">＋</button>
-      <span class="seg" id="sizeSeg" role="group" aria-label="欄列"><span class="seglabel">欄列</span><button class="btn" type="button" id="resetCW" title="日期欄寬還原成自動（一次剛好顯示一週／一個工作月）">預設欄寬</button><button class="btn" type="button" id="resetRH" title="把目前顯示的工作項目平均成相同列高（剛好填滿畫面）">預設列高</button><button class="btn" type="button" id="fitCWBtn" title="日期欄寬調成剛好放得下目前這一週最長的工作項目">適應欄寬</button><button class="btn" type="button" id="fitRHBtn" title="每一列的高度都調成剛好放得下裡面的工作項目">適應列高</button></span>
+      <span class="seg" id="sizeSeg" role="group" aria-label="欄列"><span class="seglabel">欄列</span><button class="btn" type="button" id="resetCW" title="日期欄寬還原成自動（一次剛好顯示一週／一個工作月）">預設欄寬</button><button class="btn" type="button" id="resetRH" title="把目前顯示的工作項目平均成相同列高（剛好填滿畫面）">預設列高</button><button class="btn" type="button" id="fitCWBtn" title="日期欄寬調成剛好放得下目前這一週最長的工作項目">適應欄寬</button><button class="btn" type="button" id="fitRHBtn" title="每一列的高度都調成剛好放得下裡面的工作項目">適應列高</button><button class="btn" type="button" id="fitRHTodayBtn" title="每一列的高度只依「今天」這一欄的工作項目調整（其他天的項目多了會被裁掉，要看再拉高）">適應今日列高</button></span>
       <span class="seg" id="hideSeg" role="group" aria-label="隱藏"><span class="seglabel">隱藏</span><button class="btn" type="button" id="toggleB" title="隱藏／顯示待定事項欄">待定事項</button><button class="btn" type="button" id="toggleWk" title="隱藏／顯示週六、週日">六日</button></span>
       <button class="btn" type="button" id="fillWin" title="把表格放大到整個瀏覽器視窗（暫時隱藏上方與下方其他區塊），再按一次還原" aria-pressed="false">⛶ 放大表格</button>
       <span class="mlabel" id="mLabel"></span>
@@ -867,6 +871,7 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
           <button class="btn" id="todoRedo" type="button" title="重做（Ctrl+Y）" disabled>↷ 重做</button>
         </div>
       </section>
+      <div class="padgrip" id="padGrip" title="拖曳調整左右寬度（雙擊還原）"></div>
       <section class="padpane" id="notePane">
         <button class="padtab" id="tabNote" type="button">📓 記事本</button>
         <div class="padsum" id="padSum" hidden></div>
@@ -2388,6 +2393,18 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
   function padDragKey(ev) { if (ev.key === 'Escape') padDragEnd(true); else if ((ev.key === 'Control' || ev.key === 'Meta') && pd && !pd.copy) { pd.copy = true; padDragMark(); } }
   function padDragKeyUp(ev) { if ((ev.key === 'Control' || ev.key === 'Meta') && pd && pd.copy) { pd.copy = false; padDragMark(); } }
   function todoChanged() { padCount(); $('padStatus').textContent = '輸入中…'; clearTimeout(padTimer); padTimer = setTimeout(padSave, 700); }
+  /* draggable divider between 待辦事項 and 記事本 (ratio kept in localStorage) */
+  function padSplitSet(r) { r = Math.max(.2, Math.min(.8, r)); $('todoPane').style.flex = r + ' 1 0'; $('notePane').style.flex = (1 - r) + ' 1 0'; return r; }
+  (function () {
+    var g = $('padGrip'), r0 = parseFloat(localStorage.getItem('sched2.padsplit')); if (r0) padSplitSet(r0);
+    g.addEventListener('dblclick', function () { padSplitSet(.5); try { localStorage.removeItem('sched2.padsplit'); } catch (e) {} });
+    g.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault(); g.setPointerCapture(ev.pointerId); g.classList.add('on'); var box = document.querySelector('.padsplit').getBoundingClientRect(), r = null;
+      function mv(e) { r = padSplitSet((e.clientX - box.left) / box.width); }
+      function up() { g.classList.remove('on'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up); if (r) try { localStorage.setItem('sched2.padsplit', String(r)); } catch (e) {} }
+      g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+    });
+  })();
   function padTab(t) { $('padCard').dataset.tab = t; }
   $('tabTodo').addEventListener('click', function () { padTab('todo'); var f = $('todoList').querySelector('.tin'); if (f) f.focus(); });
   $('tabNote').addEventListener('click', function () { padTab('note'); $('padArea').focus(); });
@@ -3409,15 +3426,18 @@ html.mob.mob7 .chip.mgr { font-size: 11px; padding: 1px 3px; }
     var sheet = $('sheet'), k = colIndexAt(sheet.scrollLeft), dn = cols[k] && cols[k].dn;
     applyCW(w); if (dn != null) scrollToDn(dn);
   });
-  $('fitRHBtn').addEventListener('click', function () {                 // every row is as tall as its date cells need: the 主項目 and 待定事項 cells do not count (they are clipped like in a hand-set row)
+  function fitRowsTo(todayOnly) {                                       // todayOnly: only today's date column decides the row heights
     if (document.body.classList.contains('monthv')) { setMFit(false); return; }   // month views: back to each week being as tall as its busiest day
     var trs = Array.prototype.slice.call($('tbl').querySelectorAll('tbody tr')); if (!trs.length) return;
+    var tci = -1; if (todayOnly) { cols.forEach(function (c) { if (tci < 0 && c.dn >= todayDn && !(wkOff() && isWkCol(c))) tci = c.i; }); if (tci < 0) { toast('目前顯示的日期裡沒有今天'); return; } }
     rhUser = {}; trs.forEach(clearRowH);
-    trs.forEach(function (tr) { Array.prototype.forEach.call(tr.querySelectorAll('td.a, td.b'), function (td) { td.classList.add('fixh'); td.style.setProperty('--rh', '1px'); }); });   // squeeze those two out of the measurement
+    trs.forEach(function (tr) { Array.prototype.forEach.call(tr.querySelectorAll(todayOnly ? 'td.a, td.b, td.c' : 'td.a, td.b'), function (td) { if (todayOnly && td.classList.contains('c') && !td.classList.contains('b') && td.dataset.c === String(tci)) return; td.classList.add('fixh'); td.style.setProperty('--rh', '1px'); }); });   // squeeze those two (and in todayOnly mode every other day) out of the measurement
     var hs = trs.map(function (tr) { return Math.max(26, Math.ceil(tr.getBoundingClientRect().height / UZ)); });
     trs.forEach(function (tr, n) { clearRowH(tr); setRowH(tr, hs[n]); var a = tr.querySelector('td.a'); if (a) rhUser[a.dataset.k] = hs[n]; });
     saveSizes(); fitSheet(); scheduleClip();
-  });
+  }
+  $('fitRHBtn').addEventListener('click', function () { fitRowsTo(false); });   // every row is as tall as its date cells need: the 主項目 and 待定事項 cells do not count (they are clipped like in a hand-set row)
+  $('fitRHTodayBtn').addEventListener('click', function () { fitRowsTo(true); });
   $('resetRH').addEventListener('click', function () {
     if (mode !== 'week') { setMFit(true); toast('已把整個月平均成相同列高，工作事項縮進格子內'); return; }
     rhUser = {}; saveSizes();
